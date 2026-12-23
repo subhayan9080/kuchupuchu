@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f7">
+  <title>Just for you — a little film in ascii</title>
+  <style>
+    @font-face {
+      font-family: "Paper Mono";
+      src: url(fonts/paper-mono.woff2) format("woff2");
+      font-weight: 400 700;
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: light;
+      --bg: #f5f6f7;
+      --ink: #1e2125;
+      --text: #3d444d;
+      --muted: #69727d;
+      --line: rgba(30, 33, 37, 0.15);
+      --well: #e9ecef;
+      --paper: #fbfbfc;
+      --glow: #f97316;
+      --glow-2: #f778ba;
+      --mono: "Paper Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+      --art: "ascii.rest mono", "Paper Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #131518;
+      --ink: #edf0f4;
+      --text: #c2c9d1;
+      --muted: #8d97a3;
+      --line: rgba(237, 240, 244, 0.15);
+      --well: #1b1e23;
+      --paper: #17191d;
+    }
+
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--bg); }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.875rem;
+      line-height: 1.68;
+      font-variant-ligatures: none;
+      background:
+        radial-gradient(48ch 32ch at 12% -4%, rgba(249, 115, 22, 0.10), transparent 70%),
+        radial-gradient(52ch 36ch at 96% 18%, rgba(247, 120, 186, 0.10), transparent 72%),
+        radial-gradient(60ch 40ch at 52% 108%, rgba(249, 115, 22, 0.08), transparent 70%),
+        var(--bg);
+      background-attachment: fixed;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    body {
+      position: relative;
+      isolation: isolate;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 4.25rem 4.25rem;
+      opacity: 0.35;
+      mask-image: radial-gradient(120% 90% at 50% 10%, #000 20%, transparent 78%);
+      -webkit-mask-image: radial-gradient(120% 90% at 50% 10%, #000 20%, transparent 78%);
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; }
+    ::selection { background: var(--ink); color: var(--bg); }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .frame {
+      display: grid;
+      grid-template-columns: 21ch minmax(0, 1fr);
+      column-gap: clamp(2rem, 5ch, 4.5rem);
+      width: min(calc(100% - 3rem), 142ch);
+      margin: 0 auto;
+      padding: 3.5rem 0 2.5rem;
+      align-items: start;
+    }
+
+    .side {
+      position: sticky;
+      top: 3.5rem;
+      height: calc(100svh - 7rem);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .home {
+      width: fit-content;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .home .tilde { color: var(--muted); font-weight: 400; }
+    .home .cursor {
+      display: inline-block;
+      width: 0.62em;
+      height: 1.05em;
+      margin-left: 0.12em;
+      vertical-align: -0.16em;
+      background: var(--ink);
+      animation: blink 1.15s steps(1) infinite;
+    }
+
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .side-note {
+      margin: 1.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.7;
+    }
+
+    .side nav {
+      display: grid;
+      gap: 0.18rem;
+      margin-top: 2.5rem;
+      font-size: 0.8rem;
+    }
+
+    .side nav a {
+      width: fit-content;
+      padding: 0.15rem 0.9ch;
+      margin-left: -0.9ch;
+      border-radius: 999px;
+    }
+
+    .side nav a[aria-current="page"] {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .side-foot {
+      margin-top: auto;
+      padding-top: 1.5rem;
+      color: var(--muted);
+      font-size: 0.72rem;
+      line-height: 1.75;
+    }
+
+    .side-foot p { margin: 0; }
+
+    .theme-button {
+      margin-top: 0.75rem;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--ink);
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-underline-offset: 0.22em;
+    }
+
+    .theme-button:focus-visible,
+    .action:focus-visible,
+    .notice:focus-visible,
+    .side a:focus-visible {
+      outline: 1px dotted var(--ink);
+      outline-offset: 4px;
+    }
+
+    main { min-width: 0; }
+
+    .notice {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.25rem 1.5ch;
+      width: fit-content;
+      max-width: 100%;
+      margin-bottom: 1.6rem;
+      padding: 0.45rem 1.3ch 0.45rem 0.5ch;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--ink);
+      transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    .notice .tag {
+      padding: 0 0.75ch;
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .notice .shine {
+      background: linear-gradient(105deg, var(--ink) 0 42%, var(--glow) 47%, var(--glow-2) 53%, var(--ink) 58% 100%) 100% 0 / 250% 100% no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: notice-glint 4.5s ease-in-out infinite;
+    }
+
+    .notice .go { color: var(--muted); }
+
+    @keyframes notice-glint {
+      0%, 18% { background-position: 100% 0; }
+      72%, 100% { background-position: 0 0; }
+    }
+
+    @media (hover: hover) {
+      .notice:hover {
+        border-color: rgba(249, 115, 22, 0.55);
+        color: var(--ink);
+        box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.25), 0 6px 22px rgba(249, 115, 22, 0.18);
+        transform: translateY(-1px);
+      }
+      .notice:hover .go { background: var(--ink); color: var(--bg); }
+    }
+
+    .banner-wrap {
+      container-type: inline-size;
+      min-height: 6rem;
+      display: flex;
+      align-items: center;
+      margin: 0 0 1.5rem;
+      padding: 0.9rem 1.2rem 0.9rem 0.8rem;
+      border: 1px solid var(--line);
+      border-radius: 0.75rem;
+      background:
+        radial-gradient(70% 140% at 0% 50%, rgba(249, 115, 22, 0.12), transparent 62%),
+        radial-gradient(60% 120% at 100% 50%, rgba(247, 120, 186, 0.12), transparent 65%),
+        var(--paper);
+      box-shadow: 0 12px 32px rgba(12, 16, 22, 0.06);
+    }
+
+    ascii-banner {
+      display: block;
+      font-family: var(--art);
+      font-size: min(9px, 1.62cqi);
+      line-height: 1.2;
+      color: var(--ink);
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .pitch {
+      max-width: 66ch;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .stage {
+      position: relative;
+      margin-top: 1.65rem;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 0.85rem;
+      background: linear-gradient(180deg, #0b1017, #05080b);
+      color: #cbd6e2;
+      box-shadow:
+        0 0 0 1px rgba(249, 115, 22, 0.18),
+        0 0 40px rgba(249, 115, 22, 0.14),
+        0 0 80px rgba(247, 120, 186, 0.10),
+        0 26px 60px rgba(12, 16, 22, 0.28);
+    }
+
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 2.2rem);
+    }
+
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 2.1rem;
+      padding: 0 1rem;
+      color: #8190a0;
+      font-size: 0.64rem;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+
+    .stage-bar .accent { color: #f97316; }
+
+    .screen {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: #05080b;
+    }
+
+    .screen img,
+    .screen video,
+    .screen canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .screen .poster {
+      object-fit: cover;
+      opacity: 1;
+      transition: opacity 220ms ease;
+    }
+
+    .screen video {
+      opacity: 0;
+      pointer-events: none;
+      object-fit: contain;
+      background: #05080b;
+    }
+
+    .screen canvas {
+      opacity: 0;
+      background: #05080b;
+      transition: opacity 180ms ease;
+    }
+
+    .stage.is-ready .poster { opacity: 0; }
+    .stage.is-ready .ascii-canvas { opacity: 1; }
+
+    .stage.is-original .ascii-canvas { opacity: 0; }
+    .stage.is-original video { opacity: 1; pointer-events: auto; }
+
+    .stage-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 2.6rem;
+      padding: 0.45rem 1rem;
+      color: #8b99a8;
+      font-size: 0.69rem;
+      line-height: 1.3;
+    }
+
+    .progress-text {
+      white-space: pre;
+      font-variant-numeric: tabular-nums;
+      color: #d8e1ea;
+    }
+
+    .sound-note { letter-spacing: 0.11em; white-space: nowrap; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.55rem 2.4ch;
+      margin-top: 1.3rem;
+      color: var(--ink);
+      font-size: 0.8rem;
+    }
+
+    .action {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 0.3rem 1.1ch;
+      margin-left: 0;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      text-decoration: none;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+    }
+
+    .action:hover { border-color: transparent; }
+
+    .action.primary {
+      padding: 0.3rem 1ch;
+      margin-left: 0;
+      border-radius: 0.3rem;
+      background: linear-gradient(105deg, var(--glow), var(--glow-2));
+      color: #1a0d03;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow:
+        0 0 0 1px rgba(249, 115, 22, 0.45),
+        0 0 14px rgba(249, 115, 22, 0.55),
+        0 0 32px rgba(247, 120, 186, 0.35);
+      transition: box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    @media (hover: hover) {
+      .action.primary:hover {
+        background: linear-gradient(105deg, var(--glow), var(--glow-2));
+        color: #1a0d03;
+        filter: brightness(1.08);
+        box-shadow:
+          0 0 0 1px rgba(249, 115, 22, 0.7),
+          0 0 20px rgba(249, 115, 22, 0.8),
+          0 0 44px rgba(247, 120, 186, 0.5);
+      }
+    }
+
+    @media (hover: hover) {
+      .action:hover,
+      .side nav a:hover,
+      .theme-button:hover {
+        background: var(--ink);
+        color: var(--bg);
+        text-decoration-color: transparent;
+      }
+    }
+
+    .action:focus-visible,
+    .theme-button:focus-visible { outline: 1px dotted var(--ink); outline-offset: 4px; }
+
+    .film-notes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.2rem 2.2ch;
+      margin: 0.9rem 0 0;
+      padding: 0;
+      list-style: none;
+      color: var(--muted);
+      font-size: 0.7rem;
+    }
+
+    .section { margin-top: 3.6rem; }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 1rem;
+      margin: 0 0 1.05rem;
+      padding: 0.55rem 1rem 0.55rem 0.6rem;
+      border: 1px solid var(--line);
+      border-radius: 0.6rem;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .section-head > span:first-child {
+      padding: 0 0.8ch;
+      border-radius: 0.35rem;
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .section-head .count {
+      margin-left: auto;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .extra-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(14rem, 0.85fr);
+      gap: clamp(1.25rem, 3vw, 2.5rem);
+      align-items: center;
+      padding: clamp(1.1rem, 2.5vw, 1.8rem);
+      border: 1px solid var(--line);
+      border-radius: 0.85rem;
+      background:
+        radial-gradient(70% 100% at 100% 50%, rgba(247, 120, 186, 0.08), transparent 65%),
+        var(--paper);
+      box-shadow: 0 18px 44px rgba(12, 16, 22, 0.07);
+    }
+
+    .extra-copy p { margin: 0; }
+    .extra-copy p + p { margin-top: 0.85rem; color: var(--muted); }
+
+    .heart-well {
+      container-type: inline-size;
+      display: grid;
+      place-items: center;
+      min-height: 17rem;
+      padding: 1.5rem 1rem;
+      overflow: hidden;
+      border-radius: 0.6rem;
+      background:
+        radial-gradient(60% 60% at 50% 45%, rgba(249, 115, 22, 0.2), transparent 72%),
+        radial-gradient(50% 50% at 70% 80%, rgba(247, 120, 186, 0.12), transparent 70%),
+        #0a0d12;
+      box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.2), 0 0 32px rgba(249, 115, 22, 0.14);
+      color: #f97316;
+    }
+
+    ascii-art#heart {
+      display: block;
+      font-family: var(--art);
+      font-size: min(10px, calc(92cqi / 52 / 0.6));
+      line-height: 1.2;
+      color: #f97316;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .heart-well.no-motion ascii-art#heart { opacity: 0.85; }
+
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 2ch;
+      justify-content: space-between;
+      margin-top: 3.5rem;
+      padding-top: 0.8rem;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.68rem;
+    }
+
+    footer a {
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-underline-offset: 0.22em;
+    }
+
+    @media (max-width: 980px) {
+      .frame {
+        display: block;
+        width: min(calc(100% - 2.25rem), 86ch);
+        padding: 1.35rem 0 2rem;
+      }
+
+      .side {
+        position: static;
+        height: auto;
+        flex-flow: row wrap;
+        align-items: center;
+        column-gap: 2ch;
+        row-gap: 0.4rem;
+        margin-bottom: 1.8rem;
+        padding-bottom: 0.8rem;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .side-note, .side-foot p { display: none; }
+
+      .side nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.1rem 1.6ch;
+        order: 3;
+        width: 100%;
+        margin-top: 0.2rem;
+      }
+
+      .side-foot { margin: 0 0 0 auto; padding: 0; }
+      .theme-button { margin: 0; }
+      .banner-wrap { min-height: 4rem; }
+    }
+
+    @media (max-width: 680px) {
+      body { font-size: 0.82rem; }
+      .frame { width: calc(100% - 1.75rem); padding-top: 1.05rem; }
+      .side { margin-bottom: 1.45rem; }
+      .notice { margin-bottom: 1.3rem; font-size: 0.76rem; }
+      .banner-wrap { min-height: 3.1rem; margin-bottom: 1.15rem; }
+      ascii-banner { font-size: 1.48cqi; }
+      .stage-bar { min-height: 1.9rem; padding: 0 0.7rem; font-size: 0.58rem; }
+      .stage-foot { min-height: 2.35rem; padding: 0.4rem 0.7rem; font-size: 0.62rem; }
+      .sound-note { display: none; }
+      .progress-text { width: 100%; text-align: center; }
+      .actions { gap: 0.65rem 1.8ch; margin-top: 1.1rem; }
+      .extra-grid { grid-template-columns: 1fr; }
+      .heart-well { min-height: 14.5rem; }
+      .section { margin-top: 2.8rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .home .cursor, .notice .shine { animation: none; }
+      .screen .poster, .screen canvas, body { transition: none; }
+      .notice .shine { color: var(--ink); background: none; -webkit-text-fill-color: currentColor; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame" id="top">
+    <aside class="side" aria-label="Gift film navigation">
+      <a class="home" href="#top" aria-label="Back to top"><span class="tilde">~/</span>just-for-you<span class="cursor" aria-hidden="true"></span></a>
+      <p class="side-note">a little film,<br>just because.</p>
+
+      <nav aria-label="On this page">
+        <a href="#film" aria-current="page">[01] the film</a>
+        <a href="#with-love">[02] a little extra</a>
+        <a href="landscape-gift.mp4" download="landscape-gift.mp4">[↓] download mp4</a>
+      </nav>
+
+      <div class="side-foot">
+        <p>16:9 &nbsp;/&nbsp; 0:11</p>
+        <p>1280 × 720</p>
+        <p>with sound</p>
+        <p>made in ascii</p>
+        <button class="theme-button" id="theme" type="button" aria-label="Switch color theme">[dark]</button>
+      </div>
+    </aside>
+
+    <main>
+      <header>
+        <a class="notice" href="#film">
+          <span class="tag">gift</span>
+          <span class="shine">one tiny film, turned upright and drawn in ascii</span>
+          <span class="go">[take a look]</span>
+        </a>
+
+        <h1 class="sr-only">Just for you — a little film drawn in ascii</h1>
+        <div class="banner-wrap" aria-hidden="true">
+          <ascii-banner text="JUST FOR YOU" font="slim" color="#f97316,#f778ba" effect="glint" aria-hidden="true"></ascii-banner>
+        </div>
+
+        <p class="pitch">a small gift in eleven seconds, turned upright into widescreen and redrawn live in characters. press play for the ascii version, or switch to the original whenever you like.</p>
+      </header>
+
+      <section id="film" aria-labelledby="film-heading">
+        <div class="stage" id="stage">
+          <div class="stage-bar">
+            <span><span class="accent">●</span>&nbsp; ascii film / live</span>
+            <span id="stage-status">paused</span>
+          </div>
+
+          <div class="screen">
+            <img class="poster" id="poster" src="poster.jpg" width="1280" height="720" alt="A portrait in a blue outfit, facing the camera.">
+            <video id="film-video" playsinline preload="auto" poster="poster.jpg" width="1280" height="720">
+              <source src="landscape-gift.mp4" type="video/mp4">
+            </video>
+            <canvas class="ascii-canvas" id="ascii-canvas" role="img" aria-label="Live ASCII character rendering of the gift film"></canvas>
+          </div>
+
+          <div class="stage-foot" aria-hidden="true">
+            <span class="progress-text" id="progress-text">[....................] 00:00 / 00:11</span>
+            <span class="sound-note">SOUND ON</span>
+          </div>
+        </div>
+
+        <div class="actions" aria-label="Video controls">
+          <button class="action primary" id="play" type="button">[&gt;] play with sound</button>
+          <button class="action" id="mode" type="button" aria-pressed="false">[original film]</button>
+          <button class="action" id="music" type="button" aria-pressed="true">[♪] song on</button>
+          <a class="action" href="landscape-gift.mp4" download="landscape-gift.mp4">[↓] download mp4</a>
+          <audio id="music-audio" src="assets/bgm.wav" loop preload="auto"></audio>
+        </div>
+
+        <ul class="film-notes" aria-label="Video details">
+          <li>1280 × 720</li>
+          <li>16:9 landscape</li>
+          <li>0:11</li>
+          <li>3.2 MB</li>
+        </ul>
+      </section>
+
+      <section class="section" id="with-love" aria-labelledby="love-heading">
+        <h2 class="section-head" id="love-heading"><span>[02] one more little thing</span><span class="count">from ascii.rest</span></h2>
+        <div class="extra-grid">
+          <div class="extra-copy">
+            <p>a small heart that keeps beating, drawn a character at a time.</p>
+            <p>the film, the widescreen cut, and this little heart all live on one quiet page. press play, turn the sound up, and enjoy your day.</p>
+          </div>
+          <div class="heart-well" id="heart-well">
+            <ascii-art id="heart" piece="heart" fps="24" label="A glossy ASCII heart swaying and beating"></ascii-art>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <span>a little gift, from a page full of characters.</span>
+        <span>ascii motion by <a href="https://github.com/bas3line/ascii" target="_blank" rel="noreferrer">bas3line/ascii</a> · MIT</span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    const themeButton = document.getElementById("theme");
+    const savedTheme = localStorage.getItem("gift-ascii-theme");
+    const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+    function applyTheme(theme) {
+      root.dataset.theme = theme;
+      themeButton.textContent = theme === "dark" ? "[light]" : "[dark]";
+      themeButton.setAttribute("aria-label", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = theme === "dark" ? "#131518" : "#f5f6f7";
+    }
+
+    applyTheme(savedTheme || (systemDark ? "dark" : "light"));
+
+    themeButton.addEventListener("click", () => {
+      const next = root.dataset.theme === "dark" ? "light" : "dark";
+      localStorage.setItem("gift-ascii-theme", next);
+      applyTheme(next);
+    });
+
+    const film = document.getElementById("film-video");
+    const stage = document.getElementById("stage");
+    const canvas = document.getElementById("ascii-canvas");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const sampler = document.createElement("canvas");
+    const sctx = sampler.getContext("2d", { willReadFrequently: true });
+    const playButton = document.getElementById("play");
+    const modeButton = document.getElementById("mode");
+    const musicButton = document.getElementById("music");
+    const bgm = document.getElementById("music-audio");
+    const statusText = document.getElementById("stage-status");
+    const progressText = document.getElementById("progress-text");
+    const RAMP = " .,:;irsXA253hMHGS#9B&@";
+    const SEGMENTS = 20;
+
+    let cols = 0;
+    let rows = 0;
+    let scale = 1;
+    let lastWidth = 0;
+    let lastDraw = 0;
+    let firstSeek = false;
+
+    function setOriginal(on) {
+      stage.classList.toggle("is-original", on);
+      modeButton.textContent = on ? "[ascii film]" : "[original film]";
+      modeButton.setAttribute("aria-pressed", String(on));
+      syncStatus();
+      if (!on && film.readyState >= 2) drawAscii();
+    }
+
+    function syncStatus() {
+      const original = stage.classList.contains("is-original");
+      if (original) {
+        statusText.textContent = film.paused ? "original / paused" : "original / playing";
+        return;
+      }
+      if (film.ended) statusText.textContent = "ascii / ended";
+      else statusText.textContent = film.paused ? "ascii / paused" : "ascii / playing";
+    }
+
+    function formatTime(seconds) {
+      if (!Number.isFinite(seconds)) return "00:00";
+      const whole = Math.max(0, Math.floor(seconds));
+      return String(Math.floor(whole / 60)).padStart(2, "0") + ":" + String(whole % 60).padStart(2, "0");
+    }
+
+    function syncControls() {
+      const playing = !film.paused && !film.ended;
+      playButton.textContent = playing ? "[||] pause" : "[>] play with sound";
+      playButton.setAttribute("aria-pressed", String(playing));
+      syncStatus();
+
+      const duration = Number.isFinite(film.duration) && film.duration > 0 ? film.duration : 11;
+      const ratio = Math.min(1, Math.max(0, film.currentTime / duration));
+      const filled = Math.round(ratio * SEGMENTS);
+      const bar = "=".repeat(filled) + (filled < SEGMENTS ? ">" : "=") + ".".repeat(Math.max(0, SEGMENTS - filled - 1));
+      progressText.textContent = "[" + bar + "] " + formatTime(film.currentTime) + " / " + formatTime(duration);
+    }
+
+    function layoutCanvas() {
+      const box = canvas.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      const nextCols = Math.max(64, Math.min(124, Math.round(box.width / 7.2)));
+      const nextRows = Math.round(nextCols * 9 / 32);
+      const nextScale = Math.min(window.devicePixelRatio || 1, 2);
+      if (box.width === lastWidth && nextCols === cols && nextScale === scale) return;
+
+      lastWidth = box.width;
+      cols = nextCols;
+      rows = nextRows;
+      scale = nextScale;
+      canvas.width = Math.max(1, Math.round(box.width * scale));
+      canvas.height = Math.max(1, Math.round(box.height * scale));
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      sampler.width = cols;
+      sampler.height = rows;
+      if (film.readyState >= 2) drawAscii();
+    }
+
+    function drawAscii() {
+      if (!cols || film.readyState < 2) return;
+      const box = canvas.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+
+      sctx.drawImage(film, 0, 0, cols, rows);
+      const pixels = sctx.getImageData(0, 0, cols, rows).data;
+      ctx.fillStyle = "#05080b";
+      ctx.fillRect(0, 0, box.width, box.height);
+
+      const cellW = box.width / cols;
+      const cellH = box.height / rows;
+      const fontPx = Math.min(cellH / 1.16, cellW / 0.61);
+      ctx.font = fontPx.toFixed(2) + 'px "ascii.rest mono", "Paper Mono", ui-monospace, monospace';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      const buckets = new Map();
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const i = (y * cols + x) * 4;
+          const r = pixels[i];
+          const g = pixels[i + 1];
+          const b = pixels[i + 2];
+          const raw = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          const lum = Math.min(1, Math.pow(raw, 0.8) * 1.18);
+          const glyph = RAMP[Math.min(RAMP.length - 1, Math.floor(lum * RAMP.length))];
+          if (glyph === " ") continue;
+
+          const rr = Math.min(255, Math.round((r * 1.26 + 22) / 16) * 16);
+          const gg = Math.min(255, Math.round((g * 1.26 + 22) / 16) * 16);
+          const bb = Math.min(255, Math.round((b * 1.26 + 22) / 16) * 16);
+          const key = (rr << 16) | (gg << 8) | bb;
+          let bucket = buckets.get(key);
+          if (!bucket) {
+            bucket = [];
+            buckets.set(key, bucket);
+          }
+          bucket.push(glyph, (x + 0.5) * cellW, (y + 0.49) * cellH);
+        }
+      }
+
+      for (const [key, bucket] of buckets) {
+        ctx.fillStyle = "rgb(" + ((key >> 16) & 255) + "," + ((key >> 8) & 255) + "," + (key & 255) + ")";
+        for (let j = 0; j < bucket.length; j += 3) ctx.fillText(bucket[j], bucket[j + 1], bucket[j + 2]);
+      }
+      stage.classList.add("is-ready");
+    }
+
+    function animationFrame(now) {
+      requestAnimationFrame(animationFrame);
+      if (film.paused || film.ended || stage.classList.contains("is-original")) return;
+      if (now - lastDraw < 52) return;
+      lastDraw = now;
+      drawAscii();
+    }
+
+    playButton.addEventListener("click", async () => {
+      if (!film.paused && !film.ended) {
+        film.pause();
+        return;
+      }
+      if (film.ended || (Number.isFinite(film.duration) && film.currentTime >= film.duration - 0.05)) film.currentTime = 0;
+      try {
+        await film.play();
+        if (bgm.paused && musicButton.getAttribute("aria-pressed") === "true") {
+          if (film.currentTime < 0.5) bgm.currentTime = 0;
+          bgm.play().catch(() => {});
+        }
+      } catch {
+        setOriginal(true);
+        film.controls = true;
+        statusText.textContent = "use video controls";
+      }
+    });
+
+    modeButton.addEventListener("click", () => {
+      setOriginal(!stage.classList.contains("is-original"));
+    });
+
+    bgm.volume = 0.32;
+    musicButton.addEventListener("click", () => {
+      const on = musicButton.getAttribute("aria-pressed") !== "true";
+      musicButton.setAttribute("aria-pressed", String(on));
+      musicButton.textContent = on ? "[♪] song on" : "[♪] song off";
+      if (!on) {
+        bgm.pause();
+      } else if (!film.paused && !film.ended) {
+        bgm.play().catch(() => {});
+      }
+    });
+
+    film.addEventListener("loadedmetadata", () => {
+      if (!firstSeek) {
+        firstSeek = true;
+        film.currentTime = 0.8;
+      }
+      syncControls();
+    });
+
+    film.addEventListener("loadeddata", () => {
+      if (film.readyState >= 2 && film.currentTime < 0.5) drawAscii();
+    });
+
+    film.addEventListener("seeked", () => {
+      if (!film.paused || film.readyState >= 2) drawAscii();
+    });
+
+    film.addEventListener("timeupdate", syncControls);
+    film.addEventListener("play", () => { syncControls(); drawAscii(); });
+    film.addEventListener("pause", () => { bgm.pause(); syncControls(); if (!stage.classList.contains("is-original")) drawAscii(); });
+    film.addEventListener("ended", () => { bgm.pause(); syncControls(); if (!stage.classList.contains("is-original")) drawAscii(); });
+    film.addEventListener("error", () => { statusText.textContent = "video unavailable"; });
+
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(layoutCanvas).observe(canvas);
+    } else {
+      window.addEventListener("resize", layoutCanvas);
+    }
+
+    layoutCanvas();
+    syncControls();
+    requestAnimationFrame(animationFrame);
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        layoutCanvas();
+        if (film.readyState >= 2) drawAscii();
+      });
+    }
+  </script>
+
+  <script type="module" src="vendor/ascii/ascii.js"></script>
+</body>
+</html>
